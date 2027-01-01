@@ -1,0 +1,48 @@
+# Render Blueprint for Bangla AI Study Assistant (free-tier friendly).
+# NOT deployed yet — this file only makes the project deployment-ready.
+# When ready: Render Dashboard -> New -> Blueprint -> select this repository.
+# See DEPLOYMENT.md for the full step-by-step guide, including the two
+# environment variables you must fill in after the first deploy
+# (VITE_API_URL on the web service, CORS_ORIGINS on the API service).
+services:
+  # FastAPI backend
+  - type: web
+    name: bangla-study-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: LOG_LEVEL
+        value: INFO
+      # Set this to the deployed frontend origin, e.g.
+      # https://bangla-study-web.onrender.com (no trailing slash).
+      # Render prompts for it on first deploy (sync: false); if you do not
+      # know the frontend URL yet, deploy once, then update and redeploy.
+      - key: CORS_ORIGINS
+        sync: false
+
+  # React + Vite frontend (static site)
+  - type: web
+    name: bangla-study-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # Build-time variable: the public API origin, e.g.
+      # https://bangla-study-api.onrender.com (no trailing slash).
+      # Render prompts for it on first deploy (sync: false).
+      # Changing it requires a redeploy/rebuild of this service.
+      - key: VITE_API_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
